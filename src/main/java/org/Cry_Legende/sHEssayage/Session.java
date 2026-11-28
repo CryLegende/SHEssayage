@@ -36,8 +36,8 @@ final class Session {
     final int startTick;
     final int endTick;
 
-    @Nullable Mannequin stand;
-    @Nullable Mount mount;
+    @Nullable volatile Mannequin stand;
+    @Nullable volatile Mount mount;
 
     Phase phase = Phase.OUT;
     int phaseStart;
@@ -68,6 +68,14 @@ final class Session {
     volatile boolean equipmentChanged;
     /** Le tick a commencé la fin : plus rien ne doit la relancer. */
     boolean ending;
+    /** Temps passé dans le tick de cet essai (mesure affichée en debug). */
+    long tickNanos;
+    int tickCount;
+
+
+    // Fixés au début de l'essai (le corps ne bouge pas)
+    private final Vector bodyEye;
+    private final double eyeAboveMount;
 
     Session(Player player, String kindName, Settings.Kind kind, String cosmetic, String displayName, boolean onSelf,
             int now, Settings settings) {
@@ -83,16 +91,18 @@ final class Session {
         this.endTick = now + settings.durationTicks();
         this.phaseStart = now;
         this.standYaw = body.getYaw();
+        this.bodyEye = body.toVector().add(new Vector(0, player.getEyeHeight(), 0));
+        this.eyeAboveMount = player.getEyeHeight() - Mount.RIDER_DROP * scale(player);
     }
 
     /** Yeux du corps resté sur place. */
     Vector bodyEye() {
-        return body.toVector().add(new Vector(0, player.getEyeHeight(), 0));
+        return bodyEye.clone();
     }
 
     /** Écart vertical entre la monture et les yeux du joueur assis dessus. */
     double eyeAboveMount() {
-        return player.getEyeHeight() - Mount.RIDER_DROP * scale(player);
+        return eyeAboveMount;
     }
 
     void startCamera(int smoothingTicks) {
@@ -108,7 +118,8 @@ final class Session {
      */
     boolean tick(int now, @NotNull Settings settings) {
         Mannequin m = stand;
-        if (m == null || mount == null) {
+        Mount carrier = mount;
+        if (m == null || carrier == null) {
             return true;
         }
         org.bukkit.Input input = player.getCurrentInput();
@@ -143,7 +154,7 @@ final class Session {
         switch (phase) {
             case OUT -> {
                 double t = (double) (now - phaseStart) / cam.exitTicks();
-                camera = lerp(phaseFrom, wanted, ease(t));
+                camera = lerp(phaseFrom, wanted, easeOut(t));
                 if (t >= 1) {
                     phase = Phase.FREE;
                     phaseStart = now;
@@ -152,11 +163,14 @@ final class Session {
             case FREE -> camera = wanted;
             case BACK -> {
                 double t = (double) (now - phaseStart) / cam.returnTicks();
-                camera = lerp(phaseFrom, bodyEye(), ease(t));
+                camera = lerp(phaseFrom, bodyEye(), easeIn(t));
                 done = t >= 1;
             }
         }
-        mount.move(player, camera.clone().subtract(new Vector(0, eyeAboveMount(), 0)));
+        if (!awayAsked) {
+            carrier.move(player, camera.clone().subtract(new Vector(0, eyeAboveMount(), 0)));
+        }
+
 
         if (clickAsked) {
             clickAsked = false;
@@ -391,10 +405,18 @@ final class Session {
             a.getZ() + (b.getZ() - a.getZ()) * k);
     }
 
-    /** Départ et arrivée en douceur. */
-    private static double ease(double t) {
+    /**
+     * Sortie : départ vif (la caméra quitte la tête du double, qui est à la place du corps, dès le premier tick) et
+     * arrivée en douceur. Retour : l'inverse, elle ne rentre dans la tête qu'au tout dernier tick.
+     */
+    private static double easeOut(double t) {
+        double k = 1 - Math.max(0, Math.min(1, t));
+        return 1 - k * k * k;
+    }
+
+    private static double easeIn(double t) {
         double k = Math.max(0, Math.min(1, t));
-        return k * k * (3 - 2 * k);
+        return k * k * k;
     }
 
     private static float approach(float from, float to, float step) {

@@ -294,8 +294,11 @@ final class Sessions {
                 copyEquipment(player, stand);
             }
             boolean done;
+            long t0 = System.nanoTime();
             try {
                 done = session.tick(now, settings);
+                session.tickNanos += System.nanoTime() - t0;
+                session.tickCount++;
             } catch (RuntimeException e) {
                 plugin.getLogger().warning("Essai de " + player.getName() + " arrêté après une erreur : " + e);
                 finish(session, End.INTERRUPTED);
@@ -337,7 +340,8 @@ final class Sessions {
         Player player = session.player;
         if (plugin.settings().debug()) {
             plugin.getLogger().info("Essai de " + player.getName() + " (" + session.kindName + " " + session.cosmetic + ") terminé : "
-                + end + ", " + (tick - session.startTick) + " ticks" + (session.onSelf ? ", sur soi" : ""));
+                + end + ", " + (tick - session.startTick) + " ticks" + (session.onSelf ? ", sur soi" : "")
+                + (session.tickCount > 0 ? String.format(", %.1f µs par tick", session.tickNanos / 1000.0 / session.tickCount) : ""));
         }
         if (!session.onSelf) {
             if (session.mount != null && end != End.GONE) {
@@ -372,10 +376,10 @@ final class Sessions {
      * son client resterait assis à la caméra), le reste suit au tick (dans un écouteur, pas de téléportation).
      */
     void dismountNow(@NotNull Session session) {
-        if (!session.onSelf && session.mount != null && !session.ending) {
-            session.mount.destroy(session.player);
-            session.mount = null;
+        Mount mount = session.mount;
+        if (!session.onSelf && mount != null && !session.ending && !session.awayAsked) {
             session.awayAsked = true;
+            mount.destroy(session.player);
         }
     }
 
