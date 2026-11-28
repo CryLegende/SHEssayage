@@ -334,6 +334,23 @@ final class Session {
         if (free >= CLOSEST) {
             return target.clone().add(back.multiply(free));
         }
+        // Par-dessus l'épaule : à droite, puis à gauche de la tête, si le côté est libre et que de là elle voit le double
+        Vector right = new Vector(-back.getZ(), 0, back.getX());
+        if (right.lengthSquared() > 1.0e-6) {
+            right.normalize();
+            for (double side : SIDES) {
+                Vector step = right.clone().multiply(side);
+                if (blocked(world, target, step.clone().normalize(), Math.abs(side) + cam.wallMargin())) {
+                    continue;
+                }
+                Vector from = target.clone().add(step).add(new Vector(0, SHOULDER_UP, 0));
+                double aside = freeDistance(world, from, back, cam);
+                Vector at = from.clone().add(back.clone().multiply(aside));
+                if (aside >= CLOSEST && sees(world, at, target)) {
+                    return at;
+                }
+            }
+        }
         for (double up : RAISES) {
             if (blocked(world, target, new Vector(0, 1, 0), up + cam.wallMargin())) {
                 break;
@@ -361,17 +378,26 @@ final class Session {
         return world.rayTraceBlocks(from.toLocation(world), direction, distance, FluidCollisionMode.NEVER, true) != null;
     }
 
-    /** Rien entre la caméra et la tête du double. */
+    /** La caméra voit la tête du double : ses yeux, ou au moins le haut de sa tête. */
     private static boolean sees(World world, Vector camera, Vector head) {
-        Vector toward = head.clone().subtract(camera);
-        double length = toward.length();
-        return length < 1.0e-3 || !blocked(world, camera, toward.multiply(1 / length), length);
+        return clear(world, camera, head) || clear(world, camera, head.clone().add(new Vector(0, HEAD_TOP, 0)));
     }
+
+    private static boolean clear(World world, Vector from, Vector to) {
+        Vector toward = to.clone().subtract(from);
+        double length = toward.length();
+        return length < 1.0e-3 || !blocked(world, from, toward.multiply(1 / length), length);
+    }
+
+    private static final double HEAD_TOP = 0.4;
 
     // Distance en dessous de laquelle la caméra cherche plus haut, et en dessous de laquelle elle passe au-dessus de la tête
     private static final double CLOSEST = 1.5;
     private static final double NEAR = 0.5;
     private static final double OVER_HEAD = 0.45;
+    // Décalages essayés sur les côtés de la tête (à droite puis à gauche du regard) et leur hauteur
+    private static final double[] SIDES = {1.2, -1.2};
+    private static final double SHOULDER_UP = 0.2;
     // Hauteurs essayées au-dessus de la tête
     private static final double[] RAISES = {0.7, 1.4};
     // Rayon central et quatre rayons décalés : la caméra a une petite épaisseur, comme celle du jeu
