@@ -1,0 +1,112 @@
+# SHEssayage : essayer un cosmétique en sortant de son corps.
+#
+# Le joueur laisse son corps sur place et dirige un double de lui-même (son skin, son équipement, son nom) qu'il
+# regarde de l'extérieur, comme en vue F5 : il marche, court et saute avec ses touches habituelles (il vole s'il
+# volait), et la souris fait tourner la vue autour du double. Le double porte le cosmétique essayé, que le joueur est
+# seul à voir. S'accroupir, ou la fin du temps, le fait rentrer dans son corps.
+# Les autres joueurs voient le joueur immobile là où il était, avec ses vrais cosmétiques.
+#
+# Pour un joueur Bedrock, un client plus ancien que version-minimale ou au-delà de essais-max, l'essai se fait sur
+# le joueur lui-même ({double} vaut alors son propre UUID) et la barre d'action lui dit d'appuyer sur F5.
+#
+# Commandes (console, ou permission shessayage.admin.<commande>) :
+#   /shessayage start <joueur> <type> <cosmétique> [nom affiché]   lance un essai ; le nom peut avoir des espaces et des couleurs
+#   /shessayage stop <joueur>                                     fait rentrer le joueur dans son corps
+#   /shessayage list                                              essais en cours
+#   /shessayage reload                                            relit config.yml et messages.yml
+# Permissions : shessayage.admin (op), parent de shessayage.admin.start, .stop, .list et .reload.
+#
+# Commandes des types : {joueur} pseudo, {type} type d'essai, {id} cosmétique essayé, {nom} nom affiché, {duree} durée
+# de l'essai en secondes, {double} UUID de l'entité qui porte le cosmétique (le double, ou le joueur pour un essai sur
+# soi). Une ligne sans préfixe ou commençant par [console] est lancée par la console, [player] par le joueur.
+
+# Durée d'un essai, sortie et retour compris
+duree-secondes: 30
+
+types:
+  compagnon:
+    # Au début de l'essai
+    debut:
+      - 'shcompagnons preview {joueur} {id} {duree} {double}'
+      - 'ppo {joueur} preview current {duree} {double}'
+    # À chaque clic gauche du joueur (le double fait aussi le geste)
+    clic:
+      - 'shcompagnons react {joueur}'
+    # À la fin de l'essai, quelle qu'en soit la raison
+    arret:
+      - 'shcompagnons preview stop {joueur}'
+      - 'ppo {joueur} preview stop'
+    # En plus, quand l'essai va à son terme ou que le joueur rentre lui-même dans son corps
+    fin:
+      - 'shdialogs open essai-compagnon {joueur} {id} {nom}'
+  particule:
+    debut:
+      - 'ppo {joueur} preview {id} {duree} {double}'
+      - 'shcompagnons preview {joueur} current {duree} {double}'
+    clic:
+      - 'shcompagnons react {joueur}'
+    arret:
+      - 'ppo {joueur} preview stop'
+      - 'shcompagnons preview stop {joueur}'
+    fin:
+      - 'shdialogs open essai-particule {joueur} {id} {nom}'
+
+camera:
+  # Distance entre la tête du double et la caméra (la vue F5 du jeu est à 4)
+  distance: 4.0
+  # Recul de la caméra devant un bloc placé entre elle et la tête du double : elle ne traverse jamais un bloc
+  marge-murs: 0.3
+  # Durée du lissage de chaque déplacement de la caméra chez le client, en ticks
+  lissage-ticks: 3
+  # La caméra vise la tête du double telle qu'elle était il y a ce nombre de ticks : le client affiche le double avec ce
+  # petit retard (il lisse ses déplacements), la caméra le suit ainsi sans à-coups
+  retard-ticks: 2
+  # Durée de la sortie du corps (la caméra recule depuis les yeux du joueur) et du retour, en ticks
+  sortie-ticks: 14
+  retour-ticks: 12
+
+double:
+  # Nom au-dessus du double (PlaceholderAPI) ; vide = aucun nom
+  nom: '%shtitres_titre_espace%&f%player_name%'
+  # Vitesses en blocs par tick : marche, course (touche de sprint), vol horizontal et vertical
+  marche: 0.2158
+  course: 0.2806
+  vol: 0.35
+  vol-vertical: 0.25
+  # Élan vertical d'un saut
+  saut: 0.42
+  # Le double reste à cette distance (horizontale) et à cet écart de hauteur de l'endroit où le corps est resté
+  rayon: 10
+  hauteur: 6
+  # Hauteur maximale d'un bord que le double descend en marchant ; plus haut, il s'arrête au bord
+  chute-max: 2
+  # Délai minimal entre deux clics pris en compte, en ticks
+  clic-delai-ticks: 10
+
+regles:
+  # Pas d'essai pendant ce délai après des dégâts reçus
+  apres-degats-secondes: 5
+  # Au-delà de ce nombre d'essais avec double en même temps, les suivants se font sur soi
+  essais-max: 20
+  # Version de client à partir de laquelle le double est visible ; en dessous, essai sur soi
+  version-minimale: '1.21.9'
+  # Joueurs Bedrock : pseudo commençant par ce préfixe, ou UUID Floodgate (00000000-0000-0000-…)
+  prefixe-bedrock: '.'
+  # Pas d'essai quand l'un de ces placeholders a une valeur pour le joueur (assis ou allongé avec /sit, par exemple)
+  bloque-si:
+    - '%shsit_pose%'
+  # Valeurs qui comptent comme vides pour bloque-si
+  valeurs-vides:
+    - '0'
+    - 'false'
+    - 'none'
+    - 'aucun'
+    - 'aucune'
+
+# Sons joués au joueur seul : « nom volume hauteur » ; vide = aucun son
+sons:
+  sortie: 'entity.illusioner.mirror_move 0.6 1.2'
+  retour: 'entity.illusioner.mirror_move 0.6 0.8'
+
+# Écrit dans la console le début et la fin de chaque essai, avec la raison de la fin
+debug: false

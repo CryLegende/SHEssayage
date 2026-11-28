@@ -1,0 +1,38 @@
+name: SHEssayage
+version: '${project.version}'
+main: org.Cry_Legende.sHEssayage.SHEssayage
+api-version: '1.21'
+author: Cry_Legende
+description: "Essayer un cosmétique en sortant de son corps, le joueur dirige son double et le regarde de l'extérieur."
+depend: [packetevents]
+softdepend: [PlaceholderAPI]
+
+commands:
+  shessayage:
+    description: Administration de SHEssayage.
+    usage: /<command> <start|stop|list|reload>
+
+permissions:
+  shessayage.essai:
+    description: Les menus proposent l'essai des cosmétiques (sans le plugin, ils gardent l'ancien clic).
+    default: true
+  shessayage.admin:
+    description: Toutes les commandes d'administration de SHEssayage.
+    default: op
+    children:
+      shessayage.admin.start: true
+      shessayage.admin.stop: true
+      shessayage.admin.list: true
+      shessayage.admin.reload: true
+  shessayage.admin.start:
+    description: Lancer l'essai d'un cosmétique pour un joueur.
+    default: op
+  shessayage.admin.stop:
+    description: Arrêter l'essai d'un joueur.
+    default: op
+  shessayage.admin.list:
+    description: Voir les essais en cours.
+    default: op
+  shessayage.admin.reload:
+    description: Relire config.yml et messages.yml.
+    default: op

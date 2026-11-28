@@ -1,0 +1,27 @@
+# Textes de SHEssayage. {prefixe-…} est remplacé par le préfixe de la couleur du message.
+prefixe-info: '&7&l« &e&lSH &8&l» &7'
+prefixe-erreur: '&7&l« &c&lSH &8&l» &7'
+prefixe-succes: '&7&l« &a&lSH &8&l» &7'
+
+# Barre d'action pendant l'essai, chaque seconde : {nom} nom affiché, {secondes} temps restant
+barre: '&7Vous essayez {nom} &8• &f{secondes} s &8• &7Accroupissez-vous pour revenir'
+barre-sur-soi: '&7Vous essayez {nom} &8• &f{secondes} s &8• &7Appuyez sur F5 pour vous voir'
+
+# Essai refusé
+refus-etat: '{prefixe-erreur}Impossible d''essayer un cosmétique &cmaintenant&7.'
+refus-degats: '{prefixe-erreur}Attendez quelques secondes après avoir pris des &cdégâts&7.'
+
+# Administration
+usage: '{prefixe-info}/shessayage &e{commandes}'
+usage-start: '{prefixe-info}/shessayage start &e<joueur> <type> <cosmétique> [nom affiché]'
+usage-stop: '{prefixe-info}/shessayage stop &e<joueur>'
+joueur-absent: '{prefixe-erreur}Joueur &c{joueur} &7introuvable.'
+type-inconnu: '{prefixe-erreur}Type d''essai &c{type} &7inconnu (types : {types}).'
+lance: '{prefixe-succes}Essai de &a{id} &7lancé pour &a{joueur}&7.'
+pas-d-essai: '{prefixe-erreur}&c{joueur} &7n''essaie rien.'
+arrete: '{prefixe-succes}&a{joueur} &7rentre dans son corps.'
+liste-vide: '{prefixe-info}Aucun essai en cours.'
+liste: '{prefixe-info}&e{nombre} &7essai(s) : {essais}'
+reload-ok: '{prefixe-succes}SHEssayage rechargé : &a{types} &7type(s) d''essai.'
+reload-erreur: '{prefixe-erreur}&c{fichier} &7illisible, l''ancienne configuration est gardée.'
+pas-la-permission: '{prefixe-erreur}Vous n''avez pas la &cpermission&7.'
