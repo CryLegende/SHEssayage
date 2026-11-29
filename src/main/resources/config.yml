@@ -3,7 +3,7 @@
 # Le joueur laisse son corps sur place et dirige un double de lui-même (son skin, son équipement, son nom) qu'il
 # regarde de l'extérieur, comme en vue F5 : il marche, court et saute avec ses touches habituelles (il vole s'il
 # volait), et la souris fait tourner la vue autour du double. Le double porte le cosmétique essayé, que le joueur est
-# seul à voir. S'accroupir, ou la fin du temps, le fait rentrer dans son corps.
+# seul à voir. S'accroupir, ou la fin du temps, le fait rentrer dans son double : son corps le rejoint là où il est.
 # Les autres joueurs voient le joueur immobile là où il était, avec ses vrais cosmétiques.
 #
 # Pour un joueur Bedrock, un client plus ancien que version-minimale ou au-delà de essais-max, l'essai se fait sur
@@ -82,6 +82,33 @@ double:
   chute-max: 2
   # Délai minimal entre deux clics pris en compte, en ticks
   clic-delai-ticks: 10
+
+corps:
+  # Pendant l'essai, le joueur ne se voit pas : ni son corps resté assis à la caméra (vue F5), ni son bras, ni ce qu'il
+  # tient ou porte (sa barre d'objets montre une case vide à la place de l'objet en main). Les autres le voient comme
+  # d'habitude, et son inventaire ne change pas.
+  invisible-pour-soi: true
+  # À la fin de l'essai (à son terme, ou le joueur s'accroupit), la caméra rentre dans la tête du double et le corps le
+  # rejoint là : le joueur reprend la partie où il a laissé son double. false : il revient là où il était.
+  # Après des dégâts, un menu ouvert, une commande ou un changement de mode de jeu, il revient toujours là où il était.
+  rejoint-le-double: true
+  # Le corps ne rejoint pas un double qui touche l'un de ces blocs (ou qui est au-dessus du vide, pour un joueur qui ne
+  # peut pas voler, ou à une place qu'un bloc occupe) : la caméra rentre alors dans les yeux du corps, resté sur place.
+  # Un autre plugin peut aussi refuser cette téléportation (zone interdite, parcours...) : le joueur reste à sa place.
+  blocs-interdits:
+    - LAVA
+    - FIRE
+    - SOUL_FIRE
+    - CAMPFIRE
+    - SOUL_CAMPFIRE
+    - MAGMA_BLOCK
+    - CACTUS
+    - SWEET_BERRY_BUSH
+    - WITHER_ROSE
+    - POWDER_SNOW
+    - NETHER_PORTAL
+    - END_PORTAL
+    - END_GATEWAY
 
 regles:
   # Pas d'essai pendant ce délai après des dégâts reçus

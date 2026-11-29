@@ -4,7 +4,8 @@ Essayer un cosmétique en sortant de son corps. Le joueur laisse son corps sur p
 (son skin, son équipement, sa taille et son nom), qu'il regarde de l'extérieur comme en vue F5. Le double marche, court
 et saute avec les touches habituelles (il vole si le joueur volait), et la souris fait tourner la vue autour de lui. Le
 cosmétique essayé est porté par le double, et le joueur est seul à le voir. S'accroupir, ou la fin du temps, le fait
-rentrer dans son corps.
+rentrer dans son double : la caméra entre dans sa tête et le corps le rejoint là, le joueur reprend la partie où il l'a
+laissé.
 
 Les autres joueurs ne voient rien de tout cela : pour eux, le joueur reste immobile là où il était, avec ses vrais
 cosmétiques.
@@ -12,7 +13,13 @@ cosmétiques.
 ## Fonctionnement
 
 - **Le corps** ne bouge pas, ni pour le serveur ni pour les autres. Pendant l'essai, il n'a ni gravité ni portée (il ne
-  casse, ne pose et ne vise rien) : modificateurs d'attributs temporaires, jamais enregistrés.
+  casse, ne pose et ne vise rien) : modificateurs d'attributs temporaires, jamais enregistrés. Aucun clic n'est pris
+  dans son inventaire, et un menu qui s'ouvre (commande tapée pendant l'essai) le fait rentrer dans son corps.
+- **Le joueur ne se voit pas** (`corps.invisible-pour-soi`) : ni son corps assis à la caméra en vue F5, ni son bras, ni
+  ce qu'il tient ou porte. Seuls les paquets qui lui sont envoyés changent : son entité lui est dite invisible, son
+  armure, sa seconde main et la case tenue lui arrivent vides (un trou dans sa barre d'objets). Le serveur garde ses
+  vrais objets, les autres le voient comme d'habitude, et tout lui revient à la fin de l'essai. Un joueur en créatif ne
+  peut pas réécrire son inventaire pendant ce temps.
 - **La monture** : le client du joueur est assis sur une entité d'affichage invisible qui n'existe que chez lui (des
   paquets, aucune entité serveur). Assis, son client ne bouge plus le joueur, mais envoie encore à chaque tick ses touches
   et son regard. La monture porte la caméra : le serveur la place derrière la tête du double, sur le regard du joueur, et
@@ -40,7 +47,11 @@ après des dégâts (`apres-degats-secondes`), ni quand un placeholder de `bloqu
 
 ## Fin de l'essai
 
-- à son terme, ou le joueur s'accroupit : la caméra revient dans ses yeux, puis les commandes `arret` et `fin` du type ;
+- à son terme, ou le joueur s'accroupit : la caméra entre dans la tête du double et le corps y est téléporté
+  (`corps.rejoint-le-double`), puis les commandes `arret` et `fin` du type. Le corps ne rejoint pas un double qui touche
+  un bloc de `corps.blocs-interdits` (lave, feu, magma, portail...), qui est au-dessus du vide pour un joueur qui ne
+  peut pas voler, ou dont la place est prise par un bloc : la caméra rentre alors dans les yeux du corps, resté sur
+  place. Si un autre plugin refuse la téléportation (zone interdite, parcours...), le joueur reste aussi à sa place ;
 - dégâts, changement de mode de jeu, `/shessayage stop` : retour immédiat dans le corps, commandes `arret` ;
 - téléportation, mort, changement de monde : le joueur descend de la monture et part là où on l'envoie ;
 - déconnexion, arrêt du serveur : le corps n'a jamais bougé, rien n'est perdu.
@@ -73,6 +84,11 @@ left_click_requirement:
   deny_commands:
     - '[player] shdialogs open boutique'
 ```
+
+## Couleurs
+
+Le nom affiché (`{nom}`) et les messages acceptent les codes `&a`, `&l`... et les couleurs RGB `&#RRGGBB`, `{#RRGGBB}`
+ou `<#RRGGBB>`.
 
 ## Coût
 

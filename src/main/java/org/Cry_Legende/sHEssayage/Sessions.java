@@ -113,6 +113,10 @@ final class Sessions {
             carrier = stand.getUniqueId();
             addModifiers(player);
             session.startCamera(settings.camera().smoothingTicks());
+            if (settings.body().hideFromSelf()) {
+                plugin.selfView().hide(player);
+                session.hiddenFromSelf = true;
+            }
             sound(player, settings.exitSound());
         }
         sessions.put(player.getUniqueId(), session);
@@ -195,6 +199,8 @@ final class Sessions {
             m.setCollidable(false);
             m.setGravity(!session.flying);
             m.setRemoveWhenFarAway(false);
+            // Jamais de passage par un portail : le double reste dans le monde du corps
+            m.setPortalCooldown(Integer.MAX_VALUE);
             m.setProfile(ResolvableProfile.resolvableProfile(player.getPlayerProfile()));
             m.setSkinParts(player.getClientOption(ClientOption.SKIN_PARTS));
             m.setMainHand(player.getMainHand());
@@ -327,9 +333,11 @@ final class Sessions {
     // ---- fin
 
     /**
-     * Fin d'un essai. Le joueur descend de sa monture puis est remis là où son corps est resté (le client, lui, était
-     * à la caméra). NORMAL : la caméra est déjà revenue dans ses yeux, rien ne saute. GONE : joueur parti, rien à lui
-     * envoyer (le serveur l'a toujours gardé à sa place).
+     * Fin d'un essai. Le joueur descend de sa monture (son client était à la caméra) puis son corps est placé. NORMAL : la
+     * caméra est déjà rentrée dans la tête du double, et le corps le rejoint là ; s'il ne le peut pas (place prise, bloc
+     * interdit, vide), la caméra est rentrée dans les yeux du corps, qui reste où il était. INTERRUPTED : le corps reste
+     * où il était, la caméra y revient d'un coup. GONE : joueur parti, rien à lui envoyer (le serveur l'a toujours gardé
+     * à sa place).
      */
     void finish(@NotNull Session session, @NotNull End end) {
         if (session.ending) {
@@ -348,16 +356,22 @@ final class Sessions {
                 session.mount.destroy(player);
             }
             if (end == End.NORMAL || end == End.INTERRUPTED) {
-                Location back = session.body.clone();
-                back.setYaw(player.getYaw());
-                back.setPitch(player.getPitch());
-                plugin.listener().ownTeleport(player.getUniqueId(), true);
-                try {
-                    player.teleport(back);
-                } finally {
-                    plugin.listener().ownTeleport(player.getUniqueId(), false);
+                Mannequin stand = session.stand;
+                boolean joined = end == End.NORMAL && session.joinsStand && stand != null
+                    && session.standSpotSafe(stand, plugin.settings()) && teleport(session, stand.getLocation());
+                if (!joined && !teleport(session, session.body.clone())) {
+                    // Téléportation refusée par un autre plugin : le client, descendu de la monture là où était la
+                    // caméra, est remis à la place du corps, où le serveur l'a toujours gardé
+                    Mount.placeClient(player, session.body);
                 }
                 sound(player, plugin.settings().returnSound());
+            }
+            if (session.hiddenFromSelf) {
+                if (end == End.GONE) {
+                    plugin.selfView().forget(player.getUniqueId());
+                } else {
+                    plugin.selfView().show(player);
+                }
             }
             removeModifiers(player);
             if (session.stand != null) {
@@ -369,6 +383,27 @@ final class Sessions {
         if (end == End.NORMAL && player.isOnline()) {
             run(player, session, session.kind.end(), carrier);
         }
+    }
+
+    /** Téléportation de l'essai, regard du joueur gardé ; false si un autre plugin l'a refusée. */
+    private boolean teleport(Session session, Location to) {
+        Player player = session.player;
+        Location at = to.clone();
+        at.setYaw(player.getYaw());
+        at.setPitch(player.getPitch());
+        plugin.listener().ownTeleport(player.getUniqueId(), true);
+        try {
+            if (!player.teleport(at)) {
+                return false;
+            }
+        } finally {
+            plugin.listener().ownTeleport(player.getUniqueId(), false);
+        }
+        player.setFallDistance(0f);
+        if (session.flying && player.getAllowFlight() && !player.isFlying()) {
+            player.setFlying(true);
+        }
+        return true;
     }
 
     /**

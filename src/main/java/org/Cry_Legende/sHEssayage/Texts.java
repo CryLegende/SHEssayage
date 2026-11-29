@@ -8,11 +8,16 @@ import org.bukkit.configuration.file.YamlConfiguration;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /** Textes de messages.yml ; une clé absente du fichier du serveur prend le texte du jar. */
 final class Texts {
 
     private static final LegacyComponentSerializer LEGACY = LegacyComponentSerializer.legacySection();
+    // Couleurs RGB des menus et des plugins : &#RRGGBB, {#RRGGBB} ou <#RRGGBB>
+    private static final Pattern HEX = Pattern.compile("(?i)[&§]#([0-9a-f]{6})|\\{#([0-9a-f]{6})}|<#([0-9a-f]{6})>");
+    private static final char SECTION = '§';
 
     private final YamlConfiguration file;
 
@@ -47,8 +52,23 @@ final class Texts {
         send(to, key, Map.of());
     }
 
+    /** Codes de couleur (&a, &l...) et couleurs RGB (&#RRGGBB...) en texte coloré du jeu. */
     @NotNull
     static String color(@NotNull String text) {
+        Matcher m = HEX.matcher(text);
+        if (m.find()) {
+            StringBuilder out = new StringBuilder(text.length() + 32);
+            do {
+                String hex = m.group(1) != null ? m.group(1) : m.group(2) != null ? m.group(2) : m.group(3);
+                StringBuilder code = new StringBuilder().append(SECTION).append('x');
+                for (char c : hex.toCharArray()) {
+                    code.append(SECTION).append(c);
+                }
+                m.appendReplacement(out, Matcher.quoteReplacement(code.toString()));
+            } while (m.find());
+            m.appendTail(out);
+            text = out.toString();
+        }
         return ChatColor.translateAlternateColorCodes('&', text);
     }
 

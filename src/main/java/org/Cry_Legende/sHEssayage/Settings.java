@@ -1,14 +1,17 @@
 package org.Cry_Legende.sHEssayage;
 
+import org.bukkit.Material;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 /** Réglages lus dans config.yml, remplacés d'un bloc au rechargement. */
 record Settings(
@@ -16,6 +19,7 @@ record Settings(
     Map<String, Kind> kinds,
     Camera camera,
     Stand stand,
+    Body body,
     Rules rules,
     @Nullable Sound exitSound,
     @Nullable Sound returnSound,
@@ -31,6 +35,13 @@ record Settings(
 
     record Stand(String name, double walk, double sprint, double fly, double flyVertical, double jump,
                   double radius, double height, double maxDrop, int clickCooldownTicks) {
+    }
+
+    /**
+     * Le corps pendant et après l'essai : caché à son propriétaire, et à la fin normale il rejoint le double, sauf si le
+     * double touche un bloc interdit.
+     */
+    record Body(boolean hideFromSelf, boolean joinsStand, Set<Material> forbidden) {
     }
 
     record Rules(int afterDamageTicks, int maxStands, int[] minimumVersion, String bedrockPrefix, List<String> blockedIf,
@@ -71,6 +82,15 @@ record Settings(
             Math.max(1.0, c.getDouble("double.hauteur")),
             Math.max(0.0, c.getDouble("double.chute-max")),
             Math.max(0, c.getInt("double.clic-delai-ticks")));
+        Set<Material> forbidden = new HashSet<>();
+        for (String name : c.getStringList("corps.blocs-interdits")) {
+            Material material = Material.matchMaterial(name.trim());
+            if (material != null) {
+                forbidden.add(material);
+            }
+        }
+        Body body = new Body(c.getBoolean("corps.invisible-pour-soi"), c.getBoolean("corps.rejoint-le-double"),
+            Set.copyOf(forbidden));
         Rules rules = new Rules(
             Math.max(0, c.getInt("regles.apres-degats-secondes")) * 20,
             Math.max(0, c.getInt("regles.essais-max")),
@@ -80,7 +100,7 @@ record Settings(
             c.getStringList("regles.valeurs-vides").stream().map(v -> v.toLowerCase(Locale.ROOT)).toList());
         int camera0 = camera.exitTicks() + camera.returnTicks();
         int duration = Math.max(camera0 + 20, c.getInt("duree-secondes") * 20);
-        return new Settings(duration, Map.copyOf(kinds), camera, stand, rules,
+        return new Settings(duration, Map.copyOf(kinds), camera, stand, body, rules,
             sound(c.getString("sons.sortie", "")), sound(c.getString("sons.retour", "")), c.getBoolean("debug"));
     }
 

@@ -1,5 +1,6 @@
 package org.Cry_Legende.sHEssayage;
 
+import com.github.retrooper.packetevents.PacketEvents;
 import org.bukkit.command.PluginCommand;
 import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.configuration.file.YamlConfiguration;
@@ -21,6 +22,7 @@ public final class SHEssayage extends JavaPlugin {
     private volatile Texts texts;
     private Sessions sessions;
     private EssayageListener listener;
+    private SelfView selfView;
 
     @Override
     public void onEnable() {
@@ -42,6 +44,8 @@ public final class SHEssayage extends JavaPlugin {
             return;
         }
         listener = new EssayageListener(this);
+        selfView = new SelfView(this);
+        PacketEvents.getAPI().getEventManager().registerListener(selfView);
         sessions = new Sessions(this);
         pm.registerEvents(listener, this);
         PluginCommand command = getCommand("shessayage");
@@ -57,6 +61,9 @@ public final class SHEssayage extends JavaPlugin {
     public void onDisable() {
         if (sessions != null) {
             sessions.shutdown();
+        }
+        if (selfView != null) {
+            PacketEvents.getAPI().getEventManager().unregisterListener(selfView);
         }
     }
 
@@ -110,5 +117,10 @@ public final class SHEssayage extends JavaPlugin {
     @NotNull
     EssayageListener listener() {
         return listener;
+    }
+
+    @NotNull
+    SelfView selfView() {
+        return selfView;
     }
 }

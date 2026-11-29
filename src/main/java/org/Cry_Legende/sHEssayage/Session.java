@@ -2,23 +2,28 @@ package org.Cry_Legende.sHEssayage;
 
 import org.bukkit.FluidCollisionMode;
 import org.bukkit.Location;
+import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.attribute.Attribute;
 import org.bukkit.attribute.AttributeInstance;
 import org.bukkit.block.Block;
 import org.bukkit.entity.Mannequin;
 import org.bukkit.entity.Player;
+import org.bukkit.util.BoundingBox;
 import org.bukkit.util.RayTraceResult;
 import org.bukkit.util.Vector;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+import java.util.Set;
+
 /**
  * Un essai en cours. Avec double : le corps du joueur reste sur place (pour le serveur et pour les autres), son client
  * est assis sur une monture invisible qui porte la caméra, et ses touches dirigent un mannequin à son image, qu'il est
  * seul à voir. La caméra sort de ses yeux, suit le double comme la vue F5 (la souris tourne autour de lui, jamais à
- * travers un bloc), puis revient dans ses yeux à la fin. Sur soi (Bedrock, vieux client) : rien de tout cela, le
- * cosmétique est porté par le joueur lui-même pendant la durée de l'essai.
+ * travers un bloc), puis rentre à la fin dans la tête du double, où le corps vient le rejoindre (ou dans les yeux du
+ * corps, si le double est à un endroit où le corps ne peut pas aller). Sur soi (Bedrock, vieux client) : rien de tout
+ * cela, le cosmétique est porté par le joueur lui-même pendant la durée de l'essai.
  */
 final class Session {
 
@@ -68,6 +73,10 @@ final class Session {
     volatile boolean equipmentChanged;
     /** Le tick a commencé la fin : plus rien ne doit la relancer. */
     boolean ending;
+    /** Le joueur ne se voit plus (corps, bras, objets) : il se revoit à la fin. */
+    boolean hiddenFromSelf;
+    /** Retour en cours vers la tête du double, que le corps rejoindra (sinon vers les yeux du corps). */
+    boolean joinsStand;
     /** Temps passé dans le tick de cet essai (mesure affichée en debug). */
     long tickNanos;
     int tickCount;
@@ -130,6 +139,7 @@ final class Session {
             phase = Phase.BACK;
             phaseStart = now;
             phaseFrom = camera.clone();
+            joinsStand = settings.body().joinsStand() && standSpotSafe(m, settings);
         }
         if (phase == Phase.FREE) {
             steer(m, input, settings.stand());
@@ -163,7 +173,7 @@ final class Session {
             case FREE -> camera = wanted;
             case BACK -> {
                 double t = (double) (now - phaseStart) / cam.returnTicks();
-                camera = lerp(phaseFrom, bodyEye(), easeIn(t));
+                camera = lerp(phaseFrom, joinsStand ? target : bodyEye(), easeIn(t));
                 done = t >= 1;
             }
         }
@@ -303,6 +313,45 @@ final class Session {
             m.teleport(body);
             m.setVelocity(new Vector());
         }
+    }
+
+    /**
+     * Le corps peut-il rejoindre le double là où il est ? Pas si un bloc occupe sa place (posé depuis par quelqu'un
+     * d'autre), si le double touche un bloc interdit (lave, feu, portail...), ni au-dessus du vide pour un joueur qui ne
+     * peut pas voler.
+     */
+    boolean standSpotSafe(@NotNull Mannequin m, @NotNull Settings settings) {
+        if (!m.isValid() || m.getWorld() != player.getWorld()) {
+            return false;
+        }
+        World world = m.getWorld();
+        BoundingBox box = m.getBoundingBox();
+        if (world.hasCollisionsIn(box.clone().expand(-0.02))) {
+            return false;
+        }
+        Set<Material> forbidden = settings.body().forbidden();
+        if (!forbidden.isEmpty()) {
+            int x0 = (int) Math.floor(box.getMinX() - 0.05);
+            int x1 = (int) Math.floor(box.getMaxX() + 0.05);
+            int y0 = (int) Math.floor(box.getMinY() - 0.3);
+            int y1 = (int) Math.floor(box.getMaxY());
+            int z0 = (int) Math.floor(box.getMinZ() - 0.05);
+            int z1 = (int) Math.floor(box.getMaxZ() + 0.05);
+            for (int x = x0; x <= x1; x++) {
+                for (int y = y0; y <= y1; y++) {
+                    for (int z = z0; z <= z1; z++) {
+                        if (forbidden.contains(world.getBlockAt(x, y, z).getType())) {
+                            return false;
+                        }
+                    }
+                }
+            }
+        }
+        if (flying && player.getAllowFlight()) {
+            return true;
+        }
+        Location at = m.getLocation();
+        return m.isOnGround() || supported(world, at.getX(), at.getY(), at.getZ(), settings.stand().maxDrop());
     }
 
     /** Y a-t-il un sol à moins de maxDrop blocs sous ce point ? */

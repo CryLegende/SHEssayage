@@ -11,6 +11,9 @@ import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.entity.PlayerDeathEvent;
+import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.event.inventory.InventoryDragEvent;
+import org.bukkit.event.inventory.InventoryOpenEvent;
 import org.bukkit.event.player.PlayerAnimationEvent;
 import org.bukkit.event.player.PlayerAnimationType;
 import org.bukkit.event.player.PlayerChangedWorldEvent;
@@ -93,11 +96,15 @@ final class EssayageListener implements Listener {
         }
     }
 
-    @EventHandler(priority = EventPriority.MONITOR)
+    /** Autre objet en main : le double le prend, et le joueur caché à lui-même ne le voit pas dans sa main. */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
     public void onHeld(PlayerItemHeldEvent event) {
         Session session = outside(event.getPlayer());
         if (session != null) {
             session.equipmentChanged = true;
+            if (session.hiddenFromSelf) {
+                plugin.selfView().selected(event.getPlayer(), event.getNewSlot());
+            }
         }
     }
 
@@ -135,6 +142,17 @@ final class EssayageListener implements Listener {
     @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
     public void onSwap(PlayerSwapHandItemsEvent event) {
         cancelOutside(event.getPlayer(), event);
+    }
+
+    // Inventaire ouvert pendant l'essai (le client l'ouvre seul) : il montre des cases vides, aucun clic n'y est pris
+    @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
+    public void onClick(InventoryClickEvent event) {
+        cancelOutside(event.getWhoClicked(), event);
+    }
+
+    @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
+    public void onDrag(InventoryDragEvent event) {
+        cancelOutside(event.getWhoClicked(), event);
     }
 
     @EventHandler(priority = EventPriority.LOWEST, ignoreCancelled = true)
@@ -194,6 +212,15 @@ final class EssayageListener implements Listener {
         Session session = outside(event.getPlayer());
         if (session != null) {
             plugin.sessions().dismountNow(session);
+        }
+    }
+
+    /** Un menu s'ouvre (commande tapée pendant l'essai) : le joueur rentre dans son corps pour s'en servir. */
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onOpen(InventoryOpenEvent event) {
+        Session session = outside(event.getPlayer());
+        if (session != null) {
+            session.interruptAsked = true;
         }
     }
 
