@@ -14,7 +14,7 @@ commands:
 
 permissions:
   shessayage.essai:
-    description: Les menus proposent l'essai des cosmétiques (sans le plugin, ils gardent l'ancien clic).
+    description: Permission que les menus peuvent demander pour proposer l'essai des cosmétiques.
     default: true
   shessayage.admin:
     description: Toutes les commandes d'administration de SHEssayage.

@@ -1,6 +1,22 @@
+<div align="center">
+
+<img src="assets/logo.png" alt="SkyHand" width="140">
+
 # SHEssayage
 
-Essayer un cosmétique en sortant de son corps. Le joueur laisse son corps sur place et dirige un double de lui-même
+*Essayer un cosmétique en sortant de son corps, le joueur dirige son double et le regarde de l'extérieur.*
+
+<img src="https://img.shields.io/badge/Paper-26.3-f2a900?style=for-the-badge" alt="Paper 26.3"> <img src="https://img.shields.io/badge/Java-25-e76f00?style=for-the-badge" alt="Java 25"> <img src="https://img.shields.io/badge/SkyHand-Opale%20%C2%B7%20Lobby-3aa655?style=for-the-badge" alt="SkyHand Opale · Lobby">
+
+</div>
+
+---
+
+## Présentation
+
+Essayer un cosmétique en sortant de son corps, le joueur dirige son double et le regarde de l'extérieur.
+
+Le joueur laisse son corps sur place et dirige un double de lui-même
 (son skin, son équipement, sa taille et son nom), qu'il regarde de l'extérieur comme en vue F5. Le double marche, court
 et saute avec les touches habituelles (il vole si le joueur volait), et la souris fait tourner la vue autour de lui. Le
 cosmétique essayé est porté par le double, et le joueur est seul à le voir. S'accroupir, ou la fin du temps, le fait
@@ -9,6 +25,8 @@ laissé.
 
 Les autres joueurs ne voient rien de tout cela : pour eux, le joueur reste immobile là où il était, avec ses vrais
 cosmétiques.
+
+Utilisé sur : **Opale · Lobby**.
 
 ## Fonctionnement
 
@@ -56,20 +74,6 @@ après des dégâts (`apres-degats-secondes`), ni quand un placeholder de `bloqu
 - téléportation, mort, changement de monde : le joueur descend de la monture et part là où on l'envoie ;
 - déconnexion, arrêt du serveur : le corps n'a jamais bougé, rien n'est perdu.
 
-## Commandes
-
-| Commande | Permission |
-| --- | --- |
-| `/shessayage start <joueur> <type> <cosmétique> [nom affiché]` | `shessayage.admin.start` |
-| `/shessayage stop <joueur>` | `shessayage.admin.stop` |
-| `/shessayage list` | `shessayage.admin.list` |
-| `/shessayage reload` | `shessayage.admin.reload` |
-
-`shessayage.admin` (op) donne les quatre. La console lance les essais depuis les menus.
-
-`shessayage.essai` (tous les joueurs) n'est vérifiée par aucune commande : un menu peut la demander pour ne proposer
-l'essai que si le plugin est chargé.
-
 ## Exemple de menu (DeluxeMenus)
 
 ```yaml
@@ -98,4 +102,55 @@ tick tant qu'il est assis, comme sur n'importe quelle monture.
 
 ## Dépendances
 
-packetevents (plugin). PlaceholderAPI facultatif (nom du double, `bloque-si`).
+- Obligatoires : `packetevents`
+- Optionnelles : `PlaceholderAPI` (nom du double, `bloque-si`)
+
+## Commandes
+
+| Commande | Alias | Description | Permission |
+|---|---|---|---|
+| `/shessayage start <joueur> <type> <cosmétique> [nom affiché]` | — | Lance un essai ; le nom peut avoir des espaces et des couleurs. | `shessayage.admin.start` |
+| `/shessayage stop <joueur>` | — | Fait rentrer le joueur dans son corps. | `shessayage.admin.stop` |
+| `/shessayage list` | — | Liste les essais en cours. | `shessayage.admin.list` |
+| `/shessayage reload` | — | Relit `config.yml` et `messages.yml`. | `shessayage.admin.reload` |
+
+La console lance les essais depuis les menus.
+
+## Permissions
+
+| Permission | Description | Par défaut |
+|---|---|---|
+| `shessayage.essai` | Permission que les menus peuvent demander pour ne proposer l'essai que si le plugin est chargé. Aucune commande ne la vérifie. | `true` |
+| `shessayage.admin` | Toutes les commandes d'administration (parent des quatre permissions suivantes). | `op` |
+| `shessayage.admin.start` | Lancer l'essai d'un cosmétique pour un joueur. | `op` |
+| `shessayage.admin.stop` | Arrêter l'essai d'un joueur. | `op` |
+| `shessayage.admin.list` | Voir les essais en cours. | `op` |
+| `shessayage.admin.reload` | Relire `config.yml` et `messages.yml`. | `op` |
+
+## Configuration
+
+Fichiers par défaut, avec des valeurs d'exemple. Cliquez sur un fichier pour l'ouvrir :
+
+<pre>
+plugins/SHEssayage/
+├── <a href="src/main/resources/config.yml">config.yml</a>     durée de l'essai, types d'essai et leurs commandes, réglages du double et de la caméra
+└── <a href="src/main/resources/messages.yml">messages.yml</a>   textes du plugin
+</pre>
+
+## Compilation
+
+Java 25 et Maven :
+
+```bash
+mvn clean package
+```
+
+Le jar est généré dans `target/`.
+
+---
+
+<div align="center">
+
+<sub>Développé par <b>Cry_Legende</b> pour le serveur <b>SkyHand</b> · Tous droits réservés</sub>
+
+</div>
