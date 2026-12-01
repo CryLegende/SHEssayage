@@ -104,10 +104,12 @@ final class EssayageCommand implements TabExecutor {
             return;
         }
         int now = plugin.sessions().now();
+        String onSelf = texts.get("liste-sur-soi", Map.of());
         String text = all.stream()
-            .map(s -> s.player.getName() + " (" + s.kindName + " " + s.cosmetic + ", " + Math.max(0, (s.endTick - now) / 20) + " s"
-                + (s.onSelf ? ", sur soi" : "") + ")")
-            .collect(Collectors.joining(", "));
+            .map(s -> texts.get("liste-essai", Map.of("{joueur}", s.player.getName(), "{type}", s.kindName,
+                "{id}", s.cosmetic, "{secondes}", String.valueOf(Math.max(0, (s.endTick - now) / 20)),
+                "{sur-soi}", s.onSelf ? onSelf : "")))
+            .collect(Collectors.joining(texts.get("liste-separateur", Map.of())));
         texts.send(sender, "liste", Map.of("{nombre}", String.valueOf(all.size()), "{essais}", text));
     }
 

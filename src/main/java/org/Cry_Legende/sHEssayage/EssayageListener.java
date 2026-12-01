@@ -1,5 +1,6 @@
 package org.Cry_Legende.sHEssayage;
 
+import io.papermc.paper.event.player.PlayerArmSwingEvent;
 import org.bukkit.entity.Mannequin;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Cancellable;
@@ -14,8 +15,6 @@ import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.event.inventory.InventoryOpenEvent;
-import org.bukkit.event.player.PlayerAnimationEvent;
-import org.bukkit.event.player.PlayerAnimationType;
 import org.bukkit.event.player.PlayerChangedWorldEvent;
 import org.bukkit.event.player.PlayerDropItemEvent;
 import org.bukkit.event.player.PlayerGameModeChangeEvent;
@@ -27,6 +26,7 @@ import org.bukkit.event.player.PlayerItemHeldEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerSwapHandItemsEvent;
 import org.bukkit.event.player.PlayerTeleportEvent;
+import org.bukkit.inventory.EquipmentSlot;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -89,9 +89,9 @@ final class EssayageListener implements Listener {
     }
 
     @EventHandler(priority = EventPriority.MONITOR)
-    public void onSwing(PlayerAnimationEvent event) {
+    public void onSwing(PlayerArmSwingEvent event) {
         Session session = outside(event.getPlayer());
-        if (session != null && event.getAnimationType() == PlayerAnimationType.ARM_SWING) {
+        if (session != null && event.getHand() == EquipmentSlot.HAND) {
             session.clickAsked = true;
         }
     }

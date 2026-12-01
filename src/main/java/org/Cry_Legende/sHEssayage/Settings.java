@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.logging.Logger;
 
 /** Réglages lus dans config.yml, remplacés d'un bloc au rechargement. */
 record Settings(
@@ -51,7 +52,7 @@ record Settings(
     record Sound(String key, float volume, float pitch) {
     }
 
-    static Settings read(@NotNull FileConfiguration c) {
+    static Settings read(@NotNull FileConfiguration c, @NotNull Logger logger) {
         Map<String, Kind> kinds = new LinkedHashMap<>();
         ConfigurationSection types = c.getConfigurationSection("types");
         if (types != null) {
@@ -84,7 +85,7 @@ record Settings(
             Math.max(0, c.getInt("double.clic-delai-ticks")));
         Set<Material> forbidden = new HashSet<>();
         for (String name : c.getStringList("corps.blocs-interdits")) {
-            Material material = Material.matchMaterial(name.trim());
+            Material material = NomsJeu.materiau(name, logger, "config.yml (corps.blocs-interdits)");
             if (material != null) {
                 forbidden.add(material);
             }

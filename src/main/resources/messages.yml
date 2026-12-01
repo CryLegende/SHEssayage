@@ -22,6 +22,11 @@ pas-d-essai: '{prefixe-erreur}&c{joueur} &7n''essaie rien.'
 arrete: '{prefixe-succes}&a{joueur} &7rentre dans son corps.'
 liste-vide: '{prefixe-info}Aucun essai en cours.'
 liste: '{prefixe-info}&e{nombre} &7essai(s) : {essais}'
+# Un essai dans {essais} : {joueur}, {type} type d'essai, {id} cosmétique, {secondes} temps restant, {sur-soi} texte
+# liste-sur-soi pour un essai sur soi (vide sinon) ; les essais sont séparés par liste-separateur
+liste-essai: '{joueur} ({type} {id}, {secondes} s{sur-soi})'
+liste-sur-soi: ', sur soi'
+liste-separateur: ', '
 reload-ok: '{prefixe-succes}SHEssayage rechargé : &a{types} &7type(s) d''essai.'
 reload-erreur: '{prefixe-erreur}&c{fichier} &7illisible, l''ancienne configuration est gardée.'
 pas-la-permission: '{prefixe-erreur}Vous n''avez pas la &cpermission&7.'

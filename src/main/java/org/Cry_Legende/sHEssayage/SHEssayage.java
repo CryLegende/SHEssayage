@@ -10,11 +10,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
-import java.io.File;
 import java.io.IOException;
-import java.io.InputStreamReader;
-import java.io.Reader;
-import java.nio.charset.StandardCharsets;
 
 public final class SHEssayage extends JavaPlugin {
 
@@ -28,14 +24,10 @@ public final class SHEssayage extends JavaPlugin {
     public void onEnable() {
         // Un premier « plugman load » n'enregistre pas les permissions du plugin.yml : elles sont déclarées ici
         PluginManager pm = getServer().getPluginManager();
-        for (Permission permission : getDescription().getPermissions()) {
+        for (Permission permission : getPluginMeta().getPermissions()) {
             if (pm.getPermission(permission.getName()) == null) {
                 pm.addPermission(permission);
             }
-        }
-        saveDefaultConfig();
-        if (!new File(getDataFolder(), "messages.yml").exists()) {
-            saveResource("messages.yml", false);
         }
         String broken = reload();
         if (broken != null) {
@@ -67,36 +59,27 @@ public final class SHEssayage extends JavaPlugin {
         }
     }
 
-    /** Relit config.yml et messages.yml ; un fichier illisible garde l'ancienne configuration et rend son nom. */
+    /**
+     * Relit config.yml et messages.yml, créés s'ils manquent et complétés des options nouvelles du jar (les clés encore
+     * absentes prennent la valeur du jar). Un fichier illisible garde l'ancienne configuration et rend son nom.
+     */
     @Nullable
     String reload() {
-        YamlConfiguration config = new YamlConfiguration();
-        YamlConfiguration messages = new YamlConfiguration();
+        YamlConfiguration config;
+        YamlConfiguration messages;
         try {
-            config.load(new File(getDataFolder(), "config.yml"));
+            config = FichierConfig.charger(this, "config.yml", "types");
         } catch (IOException | InvalidConfigurationException e) {
             return "config.yml";
         }
         try {
-            messages.load(new File(getDataFolder(), "messages.yml"));
+            messages = FichierConfig.charger(this, "messages.yml");
         } catch (IOException | InvalidConfigurationException e) {
             return "messages.yml";
         }
-        config.setDefaults(jarYaml("config.yml"));
-        messages.setDefaults(jarYaml("messages.yml"));
-        settings = Settings.read(config);
+        settings = Settings.read(config, getLogger());
         texts = new Texts(messages);
         return null;
-    }
-
-    private YamlConfiguration jarYaml(String name) {
-        YamlConfiguration yaml = new YamlConfiguration();
-        try (Reader reader = new InputStreamReader(getResource(name), StandardCharsets.UTF_8)) {
-            yaml.load(reader);
-        } catch (IOException | InvalidConfigurationException | NullPointerException e) {
-            getLogger().warning(name + " du jar illisible : " + e.getMessage());
-        }
-        return yaml;
     }
 
     @NotNull
